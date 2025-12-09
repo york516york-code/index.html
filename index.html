@@ -1,0 +1,250 @@
+import React, { useState, useEffect } from 'react';
+// 修正: 將 'Tree' 改為 'Trees' 以符合 lucide-react 的導出名稱
+import { Gift, Trees, Snowflake, Bell, Candy, Cookie, Star, Heart, RefreshCw, Copy, Check, Trophy } from 'lucide-react';
+
+// 定義卡片圖案 (聖誕主題 8組，共16張)
+const CARD_ICONS = [
+  { name: 'gift', icon: <Gift className="w-8 h-8 text-red-500" /> },
+  { name: 'tree', icon: <Trees className="w-8 h-8 text-green-600" /> }, // 使用 Trees 修正錯誤
+  { name: 'snowflake', icon: <Snowflake className="w-8 h-8 text-blue-400" /> },
+  { name: 'bell', icon: <Bell className="w-8 h-8 text-yellow-500" /> },
+  { name: 'candy', icon: <Candy className="w-8 h-8 text-pink-500" /> },
+  { name: 'cookie', icon: <Cookie className="w-8 h-8 text-amber-600" /> },
+  { name: 'star', icon: <Star className="w-8 h-8 text-yellow-400" /> },
+  { name: 'heart', icon: <Heart className="w-8 h-8 text-red-600" /> },
+];
+
+export default function App() {
+  const [cards, setCards] = useState([]);
+  const [flippedCards, setFlippedCards] = useState([]);
+  const [matchedCards, setMatchedCards] = useState([]);
+  const [moves, setMoves] = useState(0);
+  const [gameWon, setGameWon] = useState(false);
+  const [copied, setCopied] = useState(false);
+  
+  // 新的聖誕折扣碼
+  const christmasCode = "XMASGIFT2025";
+
+  // 遊戲初始化
+  useEffect(() => {
+    shuffleCards();
+  }, []);
+
+  // 洗牌邏輯
+  const shuffleCards = () => {
+    // 複製並將圖案加倍成對
+    const doubledIcons = [...CARD_ICONS, ...CARD_ICONS];
+    
+    // Fisher-Yates 洗牌算法
+    const shuffled = doubledIcons
+      .sort(() => Math.random() - 0.5)
+      .map((item, index) => ({
+        id: index,
+        name: item.name,
+        icon: item.icon,
+      }));
+
+    setCards(shuffled);
+    setFlippedCards([]);
+    setMatchedCards([]);
+    setMoves(0);
+    setGameWon(false);
+    setCopied(false);
+  };
+
+  // 處理點擊卡片
+  const handleCardClick = (id) => {
+    // 如果已經翻開兩張、或點擊已配對/已翻開的卡片，則不動作
+    if (
+      flippedCards.length === 2 ||
+      matchedCards.includes(id) ||
+      flippedCards.includes(id)
+    ) {
+      return;
+    }
+
+    // 更新翻開的卡片
+    const newFlipped = [...flippedCards, id];
+    setFlippedCards(newFlipped);
+
+    // 如果翻開了兩張，檢查是否配對
+    if (newFlipped.length === 2) {
+      setMoves((prev) => prev + 1);
+      checkForMatch(newFlipped);
+    }
+  };
+
+  // 檢查配對邏輯
+  const checkForMatch = (currentFlipped) => {
+    const [firstId, secondId] = currentFlipped;
+    const firstCard = cards.find((card) => card.id === firstId);
+    const secondCard = cards.find((card) => card.id === secondId);
+
+    if (firstCard.name === secondCard.name) {
+      // 配對成功
+      setMatchedCards((prev) => [...prev, firstId, secondId]);
+      setFlippedCards([]);
+    } else {
+      // 配對失敗，延遲後蓋回去
+      setTimeout(() => {
+        setFlippedCards([]);
+      }, 1000);
+    }
+  };
+
+  // 檢查勝利條件
+  useEffect(() => {
+    if (cards.length > 0 && matchedCards.length === cards.length) {
+      setGameWon(true);
+    }
+  }, [matchedCards, cards]);
+
+  // 複製折扣碼功能
+  const copyCode = () => {
+    // 嘗試使用較新的 Clipboard API
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(christmasCode).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        });
+    } else {
+        // Fallback for older environments or iframes
+        const textArea = document.createElement("textarea");
+        textArea.value = christmasCode;
+        document.body.appendChild(textArea);
+        textArea.select();
+        try {
+            document.execCommand('copy');
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch (err) {
+            console.error('Copy failed', err);
+        }
+        document.body.removeChild(textArea);
+    }
+  };
+
+  return (
+    // 修改背景為紅綠漸層
+    <div className="min-h-screen bg-gradient-to-br from-red-100 via-green-100 to-red-200 flex flex-col items-center justify-center p-4 font-sans">
+      
+      {/* 標題區 */}
+      <div className="text-center mb-6">
+        {/* 修改標題文字與顏色 */}
+        <h1 className="text-3xl md:text-4xl font-bold text-red-800 mb-2 drop-shadow-sm">
+          🎄 聖誕記憶大挑戰 🎅
+        </h1>
+        {/* 修改文字顏色 */}
+        <div className="flex items-center justify-center gap-4 text-green-800 font-medium">
+          <span className="bg-white/80 backdrop-blur-sm px-4 py-1 rounded-full shadow-sm border border-green-200">
+            步數: {moves}
+          </span>
+          <button 
+            onClick={shuffleCards}
+            // 修改按鈕顏色為紅色系
+            className="flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white px-4 py-1 rounded-full shadow-sm transition-colors border border-red-700"
+          >
+            <RefreshCw size={16} /> 重置遊戲
+          </button>
+        </div>
+      </div>
+
+      {/* 遊戲卡片區域 */}
+      <div className="grid grid-cols-4 gap-3 md:gap-4 max-w-md w-full perspective-1000 mb-8">
+        {cards.map((card) => {
+          const isFlipped = flippedCards.includes(card.id) || matchedCards.includes(card.id);
+          const isMatched = matchedCards.includes(card.id);
+
+          return (
+            <div
+              key={card.id}
+              onClick={() => handleCardClick(card.id)}
+              className={`
+                aspect-square cursor-pointer relative rounded-xl shadow-md transition-all duration-500 transform
+                ${isFlipped ? 'rotate-y-180' : ''}
+                ${isMatched ? 'opacity-80 scale-95' : 'hover:scale-105'}
+              `}
+              style={{ transformStyle: 'preserve-3d' }}
+            >
+              {/* 卡片背面 (未翻開) - 修改為深紅色背景 */}
+              <div 
+                className={`
+                  absolute w-full h-full bg-gradient-to-br from-red-600 to-red-800 rounded-xl flex items-center justify-center text-white text-3xl font-bold
+                  backface-hidden transition-all duration-500 border-2 border-red-900 shadow-inner
+                `}
+                style={{ backfaceVisibility: 'hidden', transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)', zIndex: isFlipped ? 0 : 1 }}
+              >
+                <span className="drop-shadow">🎁</span>
+              </div>
+
+              {/* 卡片正面 (翻開) - 修改邊框顏色 */}
+              <div 
+                className={`
+                  absolute w-full h-full bg-white border-2 border-green-300 rounded-xl flex items-center justify-center
+                  backface-hidden transition-all duration-500
+                `}
+                style={{ backfaceVisibility: 'hidden', transform: isFlipped ? 'rotateY(0deg)' : 'rotateY(-180deg)', zIndex: isFlipped ? 1 : 0 }}
+              >
+                {card.icon}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 勝利彈窗 */}
+      {gameWon && (
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 animate-in fade-in duration-300 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center relative overflow-hidden border-4 border-red-100">
+            {/* 裝飾背景 - 改為紅綠聖誕配色 */}
+            <div className="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-red-500 via-yellow-400 to-green-500"></div>
+            
+            <div className="mx-auto w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mb-4 ring-4 ring-yellow-50">
+              <Trophy className="w-8 h-8 text-yellow-600" />
+            </div>
+
+            <h2 className="text-2xl font-bold text-red-800 mb-2">聖誕快樂，恭喜通關！</h2>
+            <p className="text-gray-600 mb-6">
+              你的記憶力真棒！總共用了 <span className="font-bold text-green-600">{moves}</span> 步完成挑戰。
+            </p>
+
+            <div className="bg-green-50 rounded-lg p-4 mb-6 border border-dashed border-green-300 relative">
+              <span className="absolute -top-3 -left-2 text-2xl">🎅</span>
+              <p className="text-sm text-green-800 mb-1 font-medium">您的聖誕專屬禮物碼：</p>
+              <div className="flex items-center justify-center gap-2">
+                {/* 修改折扣碼顯示顏色 */}
+                <code className="text-xl font-mono font-bold text-red-600 tracking-wider bg-white px-2 py-1 rounded border border-red-200">
+                  {christmasCode}
+                </code>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                onClick={copyCode}
+                // 修改按鈕顏色
+                className={`
+                  w-full flex items-center justify-center gap-2 py-3 rounded-lg font-semibold transition-all
+                  ${copied 
+                    ? 'bg-green-500 text-white shadow-green-200 border border-green-600' 
+                    : 'bg-red-600 hover:bg-red-700 text-white shadow-red-200 border border-red-800'}
+                  shadow-lg
+                `}
+              >
+                {copied ? <Check size={20} /> : <Copy size={20} />}
+                {copied ? '已複製！' : '複製禮物碼'}
+              </button>
+
+              <button
+                onClick={shuffleCards}
+                className="w-full py-3 text-green-700 hover:text-green-900 hover:bg-green-100 rounded-lg transition-colors font-medium"
+              >
+                再玩一次
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
